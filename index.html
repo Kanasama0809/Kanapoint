@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>かなポイント</title>
+<meta name="theme-color" content="#ff4f86">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head><body>
+
+<header class="hero"><div class="wrap">
+  <h1>かなポイント</h1>
+  <div class="card">
+    <div class="lb">いまのポイント</div>
+    <div class="num"><span id="bal">0</span><small>pt</small></div>
+    <div class="stamps" id="stamps"></div>
+    <div class="held" id="held"></div>
+  </div>
+</div></header>
+
+<main class="wrap" style="padding-bottom:40px">
+  <div class="st" id="status">データをよみこんでいます…</div>
+  <section class="pend" id="pend" hidden><h3>かなの確認まち</h3><div id="pendL"></div></section>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="m" aria-selected="true">ミッション</button>
+    <button role="tab" data-tab="r" aria-selected="false">ごほうび</button>
+    <button role="tab" data-tab="h" aria-selected="false">りれき</button>
+  </nav>
+  <div id="list"></div>
+</main>
+
+<div class="sheet" id="sheet" hidden><div><p id="sQ"></p><nav><button class="sub" id="sNo">やめる</button><button class="go" id="sYes">OK</button></nav></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+{
+let tab = 'm';
+
+function render() {
+  const b = KP.bal(), h = KP.held(), free = b - h;
+  $('#bal').textContent = b.toLocaleString();
+  const on = Math.floor((Math.max(0, b) % 100) / 10);
+  $('#stamps').innerHTML = Array.from({length: 10}, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('');
+  $('#held').textContent = h ? `交換申請中 ${h}pt（つかえるのは ${free}pt）` : 'スタンプ10こで100pt';
+
+  const P = KP.L.filter(x => x.status === 'pending').sort((a, b) => a.at - b.at);
+  $('#pend').hidden = !P.length;
+  $('#pendL').innerHTML = P.map(x => `<div class="row"><div class="t">${esc(x.title)}<span>${x.kind === 'reward' ? 'ごほうび交換' : 'やったよ報告'}・${fmt(x.at)}</span></div><b class="pt ${pc(x.pts)}">${sgn(x.pts)}</b><button class="x" data-a="cancel" data-id="${esc(x.id)}" aria-label="とりけす">×</button></div>`).join('');
+
+  document.querySelectorAll('[data-tab]').forEach(t => t.setAttribute('aria-selected', t.dataset.tab === tab));
+  let html;
+  if (tab === 'm') {
+    const a = [...KP.M].sort((x, y) => x.pts - y.pts);
+    html = a.length ? a.map(m => `<div class="row"><div class="t">${esc(m.title)}</div><b class="pt plus">+${+m.pts}</b><button class="go" data-a="mis" data-id="${esc(m.id)}">やったよ！</button></div>`).join('') : '<p class="empty">ミッションはまだありません</p>';
+  } else if (tab === 'r') {
+    const a = [...KP.R].sort((x, y) => x.cost - y.cost);
+    html = a.length ? a.map(r => { const ok = free >= r.cost, p = Math.min(100, Math.max(0, free / r.cost * 100));
+      return `<div class="row"><div class="t">${esc(r.title)}<div class="bar"><b style="width:${p.toFixed(0)}%"></b></div><span>${ok ? '交換できるよ！' : `あと ${r.cost - free}pt`}</span></div><b class="pt minus">${+r.cost}pt</b><button class="go" data-a="rew" data-id="${esc(r.id)}" ${ok ? '' : 'disabled'}>交換</button></div>`; }).join('') : '<p class="empty">ごほうびはまだありません</p>';
+  } else {
+    const a = KP.L.filter(x => x.status !== 'pending').sort((x, y) => y.at - x.at);
+    html = a.length ? a.map(x => `<div class="row ${x.status === 'no' ? 'no' : ''}"><div class="t">${esc(x.title)}<span>${fmt(x.at)}${x.status === 'no' ? '・見送り' : ''}</span></div><b class="pt ${pc(x.pts)}">${sgn(x.pts)}</b></div>`).join('') : '<p class="empty">まだりれきはありません</p>';
+  }
+  $('#list').innerHTML = html;
+}
+KP.onChange = render;
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; render(); return; }
+  const a = e.target.closest('[data-a]'); if (!a || a.disabled) return;
+  const id = a.dataset.id, m = KP.M.find(x => x.id === id), r = KP.R.find(x => x.id === id);
+  if (a.dataset.a === 'mis' && m) ask(`「${m.title}」やったよ！って報告する？`, async () => {
+    if (await addLog('mission', m.title, +m.pts, 'pending', 'her')) {
+      notify('やったよ！報告', `「${m.title}」をやったよ！（+${m.pts}pt）`);
+      toast('報告したよ！かなの確認まち');
+    }
+  });
+  if (a.dataset.a === 'rew' && r) ask(`${r.cost}pt で「${r.title}」と交換する？`, async () => {
+    if (await addLog('reward', r.title, -r.cost, 'pending', 'her')) {
+      notify('ごほうび交換の申請', `「${r.title}」と交換したい！（${r.cost}pt）`);
+      toast('交換を申請したよ！');
+    }
+  });
+  if (a.dataset.a === 'cancel') ask('この申請をとりけす？', () => run(rdb.ref('log/' + id).remove()));
+});
+
+render();
+}
+</script>
+</body></html>

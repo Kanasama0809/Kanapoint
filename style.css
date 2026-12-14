@@ -1,0 +1,74 @@
+:root{color-scheme:light;--bg:#fff;--ink:#2b0f1f;--pk:#ff4f86;--soft:#ffe3ec;--mu:#8b6477;--ln:#f6cddb;--yl:#ffc83d;--dk:#24101c;--dk2:#34192a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:999px;min-height:44px;padding:0 16px;font-weight:700}
+input{min-height:44px;font-size:16px;border:2px solid var(--ln);border-radius:12px;padding:0 12px;background:var(--bg);width:100%}
+:focus-visible{outline:3px solid var(--yl);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+.st{padding:14px;border-radius:14px;background:var(--soft);margin:16px auto 0;font-size:14px;max-width:608px}
+
+/* 彼女画面 */
+.hero{background:var(--pk);color:#fff;padding:calc(22px + env(safe-area-inset-top)) 0 30px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-40px;top:-40px;width:180px;height:180px;border-radius:50%;border:18px dashed rgba(255,255,255,.22)}
+.hero h1{font-size:30px;font-weight:900;margin:0;line-height:1.05}
+.card{margin-top:18px;background:#fff;color:#2b0f1f;border-radius:22px;padding:18px 20px 16px;box-shadow:0 8px 0 #c92e62;position:relative;z-index:1}
+.card .lb{font-size:13px;color:#8b6477;font-weight:700}
+.num{font-size:64px;font-weight:900;line-height:1;letter-spacing:-.02em;color:#ff4f86}
+.num small{font-size:22px;margin-left:4px;color:#2b0f1f}
+.stamps{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;margin-top:14px}
+.stamps i{aspect-ratio:1;border-radius:50%;border:2px dashed #f6cddb}
+.stamps i.on{background:#ff4f86;border:2px solid #ff4f86;box-shadow:inset 0 0 0 3px #fff}
+.held{font-size:13px;color:#8b6477;margin-top:8px}
+.row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:2px dotted var(--ln)}
+.row:last-child{border-bottom:0}
+.row .t{flex:1;font-weight:700;overflow-wrap:anywhere}
+.row .t span{display:block;font-weight:500;font-size:13px;color:var(--mu)}
+.pt{font-weight:900;font-size:18px;white-space:nowrap}
+.plus{color:var(--pk)}.minus{color:var(--mu)}
+.go{background:var(--pk);color:#fff}
+.sub{background:var(--soft);color:var(--ink)}
+.x{background:none;color:var(--mu);min-width:44px;padding:0;font-size:20px}
+.go:disabled{background:var(--ln);color:var(--mu);cursor:default}
+.tabs{display:flex;gap:6px;margin-top:22px;padding:8px 0}
+.tabs button{flex:1;background:var(--soft);color:var(--ink)}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.bar{height:8px;border-radius:9px;background:var(--soft);margin-top:6px;overflow:hidden}
+.bar b{display:block;height:100%;background:var(--yl)}
+.pend{border:3px solid var(--yl);border-radius:18px;padding:4px 14px;margin-top:20px}
+.pend h3{margin:10px 0 0;font-size:16px}
+.empty{padding:18px 0;color:var(--mu);text-align:center}
+.no{text-decoration:line-through;opacity:.55}
+
+/* 管理画面 */
+body.k{background:var(--dk);color:#fff}
+.k .st{background:var(--dk2)}
+.k .row{border-color:#4a2638}
+.k .row .t span,.k .minus,.k .x,.k .empty{color:#c9a3b4}
+.k .sub{background:var(--dk2);color:#fff}
+.k input{background:#fff;color:#2b0f1f;border-color:transparent}
+.khead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding-top:calc(20px + env(safe-area-inset-top))}
+.khead h1{margin:0;font-size:28px;font-weight:900;line-height:1.05}
+.kbal{text-align:right;font-size:13px;color:#c9a3b4}
+.kbal b{display:block;font-size:34px;color:var(--pk);line-height:1}
+.box{background:var(--dk2);border-radius:18px;padding:6px 14px 14px;margin-top:14px}
+.box.hot{border:3px solid var(--yl)}
+.box h2{margin:12px 0 4px;font-size:18px;font-weight:900}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px;margin-top:10px}
+.f .full{grid-column:1/-1}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;background:#4a2638;color:#fff}
+.seg button[aria-pressed=true]{background:var(--pk)}
+.ed{background:none;color:var(--yl);padding:0 8px;font-size:14px}
+.cn{background:none;color:#c9a3b4;font-size:14px}
+.gate{max-width:360px;margin:30vh auto 0;padding:0 16px;display:grid;gap:10px}
+
+/* 共通部品 */
+.sheet{position:fixed;inset:0;background:rgba(20,5,12,.55);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.sheet>div{background:#fff;color:#2b0f1f;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:22px 18px calc(18px + env(safe-area-inset-bottom))}
+.sheet p{font-size:18px;font-weight:700;margin:0 0 16px;overflow-wrap:anywhere}
+.sheet nav{display:flex;gap:8px}.sheet nav button{flex:1}
+.sheet .sub{background:var(--soft);color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b0f1f;color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;z-index:10;max-width:90vw}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>かなポイント 管理画面</title>
+<meta name="theme-color" content="#24101c">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head><body class="k">
+
+<form class="gate" id="gate">
+  <h1 style="margin:0;font-size:24px">管理画面</h1>
+  <input id="pass" type="password" placeholder="あいことば" autocomplete="current-password">
+  <button class="go">ひらく</button>
+</form>
+
+<div id="app" hidden><div class="wrap" style="padding-bottom:48px">
+  <div class="khead"><h1>管理画面</h1><div class="kbal">彼女のポイント<b id="kBal">0</b></div></div>
+  <div class="st" id="status">データをよみこんでいます…</div>
+
+  <section class="box hot" id="kPend" hidden><h2 id="kPendH">彼女からの申請</h2><div id="kPendL"></div></section>
+
+  <section class="box"><h2>ポイントを追加・ひく</h2>
+    <form class="f" id="fB">
+      <div class="seg full"><button type="button" data-sign="1" aria-pressed="true">＋ 追加</button><button type="button" data-sign="-1" aria-pressed="false">− ひく</button></div>
+      <input id="bT" placeholder="理由（例：第五で4吊りした）" maxlength="40" required>
+      <input id="bP" type="number" inputmode="numeric" min="1" placeholder="pt" required>
+      <button class="go full">ポイントを反映</button>
+    </form>
+  </section>
+
+  <section class="box"><h2>ミッション</h2>
+    <div id="kM"></div>
+    <form class="f" id="fM">
+      <input id="mT" placeholder="ミッション名" maxlength="40" required>
+      <input id="mP" type="number" inputmode="numeric" min="1" placeholder="pt" required>
+      <button class="go full" id="mBtn">ミッションを追加</button>
+      <button type="button" class="cn full" id="mCn" hidden>編集をやめる</button>
+    </form>
+  </section>
+
+  <section class="box"><h2>ごほうび</h2>
+    <div id="kR"></div>
+    <form class="f" id="fR">
+      <input id="rT" placeholder="ごほうび名" maxlength="40" required>
+      <input id="rP" type="number" inputmode="numeric" min="1" placeholder="必要pt" required>
+      <button class="go full" id="rBtn">ごほうびを追加</button>
+      <button type="button" class="cn full" id="rCn" hidden>編集をやめる</button>
+    </form>
+  </section>
+
+  <section class="box" id="seedBox" hidden><h2>はじめての方へ</h2>
+    <p style="margin:6px 0 10px;font-size:14px;color:#c9a3b4">例のミッションとごほうびを入れて、あとから編集できます。</p>
+    <button class="go" id="seed" style="width:100%">例を入れる</button>
+  </section>
+
+  <section class="box"><h2>りれき</h2><div id="kH"></div></section>
+  <p style="text-align:center;margin-top:24px"><a href="index.html" style="color:#c9a3b4">彼女画面を見る</a></p>
+</div></div>
+
+<div class="sheet" id="sheet" hidden><div><p id="sQ"></p><nav><button class="sub" id="sNo">やめる</button><button class="go" id="sYes">OK</button></nav></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+{
+let sign = 1, editM = null, editR = null;
+
+// あいことば（この端末では一度入れたら覚えておく）
+function unlock() { $('#gate').hidden = true; $('#app').hidden = false; render(); }
+try { if (localStorage.getItem('kp-admin') === ADMIN_PASS) unlock(); } catch (e) {}
+$('#gate').onsubmit = e => {
+  e.preventDefault();
+  if ($('#pass').value === ADMIN_PASS) { try { localStorage.setItem('kp-admin', ADMIN_PASS); } catch (e) {} unlock(); }
+  else toast('あいことばがちがいます');
+};
+
+function render() {
+  if ($('#app').hidden) return;
+  const b = KP.bal();
+  $('#kBal').textContent = b.toLocaleString();
+  const P = KP.L.filter(x => x.status === 'pending').sort((a, b) => a.at - b.at);
+  $('#kPend').hidden = !P.length;
+  $('#kPendH').textContent = `彼女からの申請（${P.length}）`;
+  $('#kPendL').innerHTML = P.map(x => `<div class="row"><div class="t">${esc(x.title)}<span>${x.kind === 'reward' ? 'ごほうび交換' : 'やったよ報告'}・${fmt(x.at)}</span></div><b class="pt ${pc(x.pts)}">${sgn(x.pts)}</b><button class="sub" data-a="ng" data-id="${esc(x.id)}">見送り</button><button class="go" data-a="ok" data-id="${esc(x.id)}">OK</button></div>`).join('');
+
+  const m = [...KP.M].sort((x, y) => x.pts - y.pts);
+  $('#kM').innerHTML = m.length ? m.map(x => `<div class="row"><div class="t">${esc(x.title)}</div><b class="pt plus">+${+x.pts}</b><button class="go" data-a="kMis" data-id="${esc(x.id)}">達成！</button><button class="ed" data-a="edM" data-id="${esc(x.id)}">編集</button><button class="x" data-a="delM" data-id="${esc(x.id)}" aria-label="消す">×</button></div>`).join('') : '<p class="empty">ミッションはまだありません</p>';
+
+  const r = [...KP.R].sort((x, y) => x.cost - y.cost);
+  $('#kR').innerHTML = r.length ? r.map(x => `<div class="row"><div class="t">${esc(x.title)}</div><b class="pt minus">${+x.cost}pt</b><button class="go" data-a="kRew" data-id="${esc(x.id)}" ${b >= x.cost ? '' : 'disabled'}>使う</button><button class="ed" data-a="edR" data-id="${esc(x.id)}">編集</button><button class="x" data-a="delR" data-id="${esc(x.id)}" aria-label="消す">×</button></div>`).join('') : '<p class="empty">ごほうびはまだありません</p>';
+
+  $('#seedBox').hidden = !(KP.ready >= 3 && !KP.M.length && !KP.R.length);
+
+  const h = KP.L.filter(x => x.status !== 'pending').sort((x, y) => y.at - x.at);
+  $('#kH').innerHTML = h.length ? h.map(x => `<div class="row ${x.status === 'no' ? 'no' : ''}"><div class="t">${esc(x.title)}<span>${fmt(x.at)}・${x.by === 'her' ? '彼女から' : 'かなが反映'}${x.status === 'no' ? '・見送り' : ''}</span></div><b class="pt ${pc(x.pts)}">${sgn(x.pts)}</b><button class="x" data-a="delL" data-id="${esc(x.id)}" aria-label="取り消す">×</button></div>`).join('') : '<p class="empty">まだりれきはありません</p>';
+}
+KP.onChange = render;
+
+function startEdit(k, it) {
+  if (k === 'm') { editM = it.id; $('#mT').value = it.title; $('#mP').value = it.pts; $('#mBtn').textContent = '変更を保存'; $('#mCn').hidden = false; $('#mT').focus(); }
+  else { editR = it.id; $('#rT').value = it.title; $('#rP').value = it.cost; $('#rBtn').textContent = '変更を保存'; $('#rCn').hidden = false; $('#rT').focus(); }
+}
+function endEdit(k) {
+  if (k === 'm') { editM = null; $('#mT').value = ''; $('#mP').value = ''; $('#mBtn').textContent = 'ミッションを追加'; $('#mCn').hidden = true; }
+  else { editR = null; $('#rT').value = ''; $('#rP').value = ''; $('#rBtn').textContent = 'ごほうびを追加'; $('#rCn').hidden = true; }
+}
+$('#mCn').onclick = () => endEdit('m');
+$('#rCn').onclick = () => endEdit('r');
+
+document.addEventListener('click', e => {
+  const s = e.target.closest('[data-sign]');
+  if (s) { sign = +s.dataset.sign; document.querySelectorAll('[data-sign]').forEach(b => b.setAttribute('aria-pressed', b === s)); return; }
+  const a = e.target.closest('[data-a]'); if (!a || a.disabled) return;
+  const id = a.dataset.id, act = a.dataset.a, m = KP.M.find(x => x.id === id), r = KP.R.find(x => x.id === id);
+  if (act === 'kMis' && m) ask(`「${m.title}」で +${m.pts}pt あげる？`, async () => { if (await addLog('mission', m.title, +m.pts, 'ok', 'kana')) toast(`+${m.pts}pt 反映しました`); });
+  if (act === 'kRew' && r) ask(`「${r.title}」で −${r.cost}pt 使う？`, async () => { if (await addLog('reward', r.title, -r.cost, 'ok', 'kana')) toast('交換しました'); });
+  if (act === 'ok') run(rdb.ref('log/' + id + '/status').set('ok')).then(o => o && toast('OKしました'));
+  if (act === 'ng') ask('この申請を見送る？', () => run(rdb.ref('log/' + id + '/status').set('no')));
+  if (act === 'edM' && m) startEdit('m', m);
+  if (act === 'edR' && r) startEdit('r', r);
+  if (act === 'delM' && m) ask(`ミッション「${m.title}」を消す？`, () => run(rdb.ref('missions/' + id).remove()).then(() => editM === id && endEdit('m')));
+  if (act === 'delR' && r) ask(`ごほうび「${r.title}」を消す？`, () => run(rdb.ref('rewards/' + id).remove()).then(() => editR === id && endEdit('r')));
+  if (act === 'delL') ask('このりれきを取り消す？（ポイントも元にもどります）', () => run(rdb.ref('log/' + id).remove()));
+});
+
+$('#fB').onsubmit = async e => {
+  e.preventDefault();
+  const t = $('#bT').value.trim(), p = Math.abs(parseInt($('#bP').value, 10));
+  if (!t || !p) return;
+  if (await addLog('bonus', t, sign * p, 'ok', 'kana')) { $('#bT').value = ''; $('#bP').value = ''; toast(`${sgn(sign * p)}pt 反映しました`); }
+};
+$('#fM').onsubmit = async e => {
+  e.preventDefault();
+  const t = $('#mT').value.trim(), p = parseInt($('#mP').value, 10); if (!t || !(p > 0)) return;
+  const old = KP.M.find(x => x.id === editM), id = old ? old.id : rdb.ref('missions').push().key;
+  if (await run(rdb.ref('missions/' + id).set({ id, title: t, pts: p, at: old ? old.at : Date.now() }))) { toast(old ? '変更しました' : 'ミッションを追加しました'); endEdit('m'); }
+};
+$('#fR').onsubmit = async e => {
+  e.preventDefault();
+  const t = $('#rT').value.trim(), p = parseInt($('#rP').value, 10); if (!t || !(p > 0)) return;
+  const old = KP.R.find(x => x.id === editR), id = old ? old.id : rdb.ref('rewards').push().key;
+  if (await run(rdb.ref('rewards/' + id).set({ id, title: t, cost: p, at: old ? old.at : Date.now() }))) { toast(old ? '変更しました' : 'ごほうびを追加しました'); endEdit('r'); }
+};
+
+$('#seed').onclick = async () => {
+  const now = Date.now(), up = {};
+  [['第五で4吊り', 30], ['第五で1勝', 10], ['一緒にごはん作る', 20], ['おはようLINE', 5]].forEach(([title, pts], i) => { const id = 'm' + (i + 1); up['missions/' + id] = { id, title, pts, at: now + i }; });
+  [['コンビニのチキン奢り', 100], ['スイーツ1個', 150], ['コアモンダイヤ', 200]].forEach(([title, cost], i) => { const id = 'r' + (i + 1); up['rewards/' + id] = { id, title, cost, at: now + i }; });
+  if (await run(rdb.ref().update(up))) toast('例を入れました');
+};
+}
+</script>
+</body></html>
