@@ -1,18 +1,9 @@
-// ===== ここだけ自分の値に書きかえる =====
+// ===== かなポイントの設定 =====
 
-// Firebaseの設定（Firebaseコンソール →「プロジェクトの設定」→「マイアプリ」のコードをそのまま貼る）
-const FIREBASE_CONFIG = {
-  apiKey: "ここに貼る",
-  authDomain: "ここに貼る",
-  databaseURL: "ここに貼る",
-  projectId: "ここに貼る",
-  storageBucket: "ここに貼る",
-  messagingSenderId: "ここに貼る",
-  appId: "ここに貼る"
-};
+// データの保存場所（jsonblob のID）。空なら管理画面で「保存場所を作る」を押すと作られる
+const BLOB_ID = "";
 
-// 通知の宛先（ntfyアプリで購読するトピック名）
-// 他人に当てられないよう、英数字でランダムっぽく長めにする
+// 通知の宛先（iPhoneのntfyアプリでこのトピック名を購読する）
 const NTFY_TOPIC = "kanapoint-92679e83ddbc";
 
 // 通知をタップしたとき開くページ（管理画面のURL）

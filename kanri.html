@@ -19,6 +19,11 @@
   <div class="khead"><h1>管理画面</h1><div class="kbal">彼女のポイント<b id="kBal">0</b></div></div>
   <div class="st" id="status">データをよみこんでいます…</div>
 
+  <section class="box hot" id="setup" hidden><h2>さいしょの準備</h2>
+    <p style="margin:6px 0 10px;font-size:14px;color:#c9a3b4" id="setupT">ポイントを保存する場所を作ります。1回だけ押してください。</p>
+    <button class="go" id="mkBlob" style="width:100%">保存場所を作る</button>
+  </section>
+
   <section class="box hot" id="kPend" hidden><h2 id="kPendH">彼女からの申請</h2><div id="kPendL"></div></section>
 
   <section class="box"><h2>ポイントを追加・ひく</h2>
@@ -62,14 +67,13 @@
 <div class="sheet" id="sheet" hidden><div><p id="sQ"></p><nav><button class="sub" id="sNo">やめる</button><button class="go" id="sYes">OK</button></nav></div></div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>window.KP_ADMIN=true</script>
 <script src="config.js"></script>
 <script src="common.js"></script>
 <script>
 {
 let sign = 1, editM = null, editR = null;
+var shownId = false;
 
 // あいことば（この端末では一度入れたら覚えておく）
 function unlock() { $('#gate').hidden = true; $('#app').hidden = false; render(); }
@@ -95,7 +99,8 @@ function render() {
   const r = [...KP.R].sort((x, y) => x.cost - y.cost);
   $('#kR').innerHTML = r.length ? r.map(x => `<div class="row"><div class="t">${esc(x.title)}</div><b class="pt minus">${+x.cost}pt</b><button class="go" data-a="kRew" data-id="${esc(x.id)}" ${b >= x.cost ? '' : 'disabled'}>使う</button><button class="ed" data-a="edR" data-id="${esc(x.id)}">編集</button><button class="x" data-a="delR" data-id="${esc(x.id)}" aria-label="消す">×</button></div>`).join('') : '<p class="empty">ごほうびはまだありません</p>';
 
-  $('#seedBox').hidden = !(KP.ready >= 3 && !KP.M.length && !KP.R.length);
+  if (!shownId) $('#setup').hidden = !!KP.blobId();
+  $('#seedBox').hidden = !(KP.loaded && !KP.M.length && !KP.R.length);
 
   const h = KP.L.filter(x => x.status !== 'pending').sort((x, y) => y.at - x.at);
   $('#kH').innerHTML = h.length ? h.map(x => `<div class="row ${x.status === 'no' ? 'no' : ''}"><div class="t">${esc(x.title)}<span>${fmt(x.at)}・${x.by === 'her' ? '彼女から' : 'かなが反映'}${x.status === 'no' ? '・見送り' : ''}</span></div><b class="pt ${pc(x.pts)}">${sgn(x.pts)}</b><button class="x" data-a="delL" data-id="${esc(x.id)}" aria-label="取り消す">×</button></div>`).join('') : '<p class="empty">まだりれきはありません</p>';
@@ -147,6 +152,25 @@ $('#fR').onsubmit = async e => {
   const old = KP.R.find(x => x.id === editR), id = old ? old.id : rdb.ref('rewards').push().key;
   if (await run(rdb.ref('rewards/' + id).set({ id, title: t, cost: p, at: old ? old.at : Date.now() }))) { toast(old ? '変更しました' : 'ごほうびを追加しました'); endEdit('r'); }
 };
+
+$('#mkBlob').onclick = async () => {
+  const b = $('#mkBlob'); b.disabled = true; b.textContent = '作成中…';
+  try {
+    const id = await createBlob();
+    toast('保存場所ができました');
+    startSync();
+    alertId(id);
+  } catch (e) {
+    b.disabled = false; b.textContent = '保存場所を作る';
+    $('#setupT').textContent = '作れませんでした。少し待ってからもう一度押してね。';
+  }
+};
+function alertId(id) {
+  shownId = true;
+  $('#setup').hidden = false;
+  $('#setupT').textContent = 'できました！このIDをClaudeに送ってください → ' + id;
+  $('#mkBlob').hidden = true;
+}
 
 $('#seed').onclick = async () => {
   const now = Date.now(), up = {};
