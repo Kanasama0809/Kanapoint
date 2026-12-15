@@ -2,13 +2,13 @@
 
 // Firebaseの設定（Firebaseコンソール →「プロジェクトの設定」→「マイアプリ」のコードをそのまま貼る）
 const FIREBASE_CONFIG = {
-  apiKey: "ここに貼る",
-  authDomain: "ここに貼る",
-  databaseURL: "ここに貼る",
-  projectId: "ここに貼る",
-  storageBucket: "ここに貼る",
-  messagingSenderId: "ここに貼る",
-  appId: "ここに貼る"
+  apiKey: "AIzaSyD6PCqugpaCeL9tT3TWahX1vtDt1oV7Aa0",
+  authDomain: "kanapoint-d3463.firebaseapp.com",
+  databaseURL: "https://kanapoint-d3463-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "kanapoint-d3463",
+  storageBucket: "kanapoint-d3463.firebasestorage.app",
+  messagingSenderId: "647628711549",
+  appId: "1:647628711549:web:a355ee386d956807c23314"
 };
 
 // 通知の宛先（ntfyアプリで購読するトピック名）
