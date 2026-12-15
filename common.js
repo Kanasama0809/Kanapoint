@@ -26,20 +26,22 @@ const TS = firebase.database.ServerValue.TIMESTAMP;
 
 function status(t) { const e = $('#status'); if (!e) return; e.hidden = !t; e.textContent = t || ''; }
 
+let lt = setTimeout(() => { if (KP.ready < 3) status('よみこみに時間がかかっています（' + step + '）。このまま待つか、ページを更新してね。'); }, 10000);
+let step = 'ログイン中';
 function startSync() {
-  const lt = setTimeout(() => { if (KP.ready < 3) status('よみこみに時間がかかっています。電波のいいところで開きなおしてね。'); }, 10000);
+  step = 'データ取得中';
   const seen = {};
   const on = (path, key) => rdb.ref(path).on('value', s => {
     KP[key] = Object.values(s.val() || {});
     if (!seen[key]) { seen[key] = 1; KP.ready++; if (KP.ready >= 3) { clearTimeout(lt); status(''); } }
     KP.onChange();
-  }, () => status('データをよみこめませんでした。設定（config.js）を確認してね。'));
+  }, e => status('データをよみこめませんでした（' + (e && (e.code || e.message) || '不明') + '）。データベースのルールを確認してね。'));
   on('missions', 'M'); on('rewards', 'R'); on('log', 'L');
 }
 
 firebase.auth().signInAnonymously()
   .then(startSync)
-  .catch(() => status('Firebaseにつながりませんでした。匿名ログインが有効か確認してね。'));
+  .catch(e => status('ログインできませんでした（' + (e && (e.code || e.message) || '不明') + '）。Authenticationで匿名が有効か確認してね。'));
 
 async function run(p) { try { await p; return true; } catch (e) { toast('保存できませんでした'); return false; } }
 function addLog(kind, title, pts, st, by) {
